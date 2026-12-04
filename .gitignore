@@ -1,9 +1,16 @@
-# Xcode / build
-Composer.xcodeproj/
+# Node / Vite
+node_modules/
+dist/
+*.local
+.env
+.env.*
+!.env.example
+
+# Legacy macOS app (legacy/macos)
+*.xcodeproj/
 DerivedData/
 build/
 *.xcuserstate
 xcuserdata/
-.DS_Store
 
-# XcodeGen writes the project; regenerate with `xcodegen generate`
+.DS_Store
