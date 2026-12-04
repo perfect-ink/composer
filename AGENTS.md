@@ -1,6 +1,6 @@
 # AGENTS.md — Inspirato
 
-Inspirato is a web app (Vite + React + TypeScript) for learning music theory and sketching music: chord progressions, rhythm, MIDI export, circle of fifths, scales, a chord dictionary, a piano, ear training, a metronome and polyrhythms. It is a static site with no backend, deployed with Docker + nginx on Coolify at inspirator.kriogenx.com. See [README.md](README.md) for the feature list.
+Inspirato is a web app (Vite + React + TypeScript) for learning music theory and sketching music: chord progressions, rhythm, MIDI export, circle of fifths, scales, a chord dictionary, a piano, ear training, a metronome and polyrhythms. It is a static site with no backend, deployed with Docker + nginx on Coolify at inspirato.kriogenx.com. See [README.md](README.md) for the feature list.
 
 The original native macOS app (Composer, SwiftUI) lives in `legacy/macos/` and is no longer developed.
 

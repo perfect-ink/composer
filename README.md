@@ -1,6 +1,6 @@
 # Inspirato
 
-A web app for learning music theory and sketching music, at **inspirator.kriogenx.com**.
+A web app for learning music theory and sketching music, at **inspirato.kriogenx.com**.
 Chord progressions, rhythm and syncopation, MIDI export, the circle of fifths, scales and
 modes, a chord dictionary, a playable piano, ear training, a metronome and a polyrhythm
 wheel. It runs entirely in the browser: audio is synthesised with the Web Audio API and
@@ -28,7 +28,7 @@ The repo builds a small nginx image (see [`Dockerfile`](Dockerfile) and
 
 - Build pack: **Dockerfile**
 - Port: **80**
-- Domain: `https://inspirator.kriogenx.com`
+- Domain: `https://inspirato.kriogenx.com`
 - Health check: `GET /healthz` returns `ok`
 - Environment variables: none (see [`.env.example`](.env.example))
 
