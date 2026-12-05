@@ -867,6 +867,17 @@ a {
   min-height: 1em;
 }
 
+.piano-playing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  min-height: 1.6em;
+}
+.piano-playing-note strong {
+  margin-right: 4px;
+}
+
 /* ---------- Progressions ---------- */
 
 .chord-row {

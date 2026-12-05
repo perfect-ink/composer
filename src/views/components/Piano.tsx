@@ -1,7 +1,8 @@
 import { audio } from "../../audio/engine";
+import { intervalShortName } from "../../theory/interval";
 import { mod12, pcName, type PitchClass } from "../../theory/note";
 
-export type LabelStyle = "none" | "noteNames" | "degrees";
+export type LabelStyle = "none" | "noteNames" | "degrees" | "intervals";
 
 const WHITE = new Set([0, 2, 4, 5, 7, 9, 11]);
 const DEGREE_NAMES = ["1", "♭2", "2", "♭3", "3", "4", "♭5", "5", "♭6", "6", "♭7", "7"];
@@ -48,6 +49,7 @@ export function Piano({
     const pc = mod12(midi);
     if (labelStyle === "noteNames") return pcName(pc, preferFlats);
     if (labelStyle === "degrees" && root != null && hl.has(pc)) return DEGREE_NAMES[mod12(pc - root)];
+    if (labelStyle === "intervals") return root != null ? intervalShortName(mod12(pc - root)) : pcName(pc, preferFlats);
     return null;
   };
 
