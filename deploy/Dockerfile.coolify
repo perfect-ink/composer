@@ -1,0 +1,6 @@
+# Coolify builds this file instead of the real Dockerfile, so nothing is
+# compiled on the VPS: GitHub Actions builds and tests the real image and
+# pushes it to GHCR, and this just pulls it. The CI deploy job sets IMAGE_TAG
+# (a build-time Coolify variable) to the commit's sha tag before deploying.
+ARG IMAGE_TAG=latest
+FROM ghcr.io/perfect-ink/composer/prod:${IMAGE_TAG}

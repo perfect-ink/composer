@@ -20,84 +20,57 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # Builds the production Docker image and pushes it to GitHub Container Registry.
+
+  # Builds the production image here, not on the VPS: GitHub Actions pushes it
+  # to GHCR (ghcr.io/perfect-ink/composer/prod) and Coolify only pulls it.
   image:
-    needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    name: Production image
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       packages: write
+    outputs:
+      tag: sha-${{ github.sha }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ghcr.io/${{ github.repository }}
-          tags: |
-            type=raw,value=latest
-            type=sha,format=long
       - uses: docker/build-push-action@v6
         with:
           context: .
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          file: Dockerfile
+          push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+          tags: |
+            ghcr.io/perfect-ink/composer/prod:sha-${{ github.sha }}
+            ghcr.io/perfect-ink/composer/prod:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # Tells Coolify to pull the new :latest image and redeploy.
-  # Needs two repository secrets (Settings > Secrets and variables > Actions):
-  #   COOLIFY_WEBHOOK_URL  the app's Deploy Webhook URL from Coolify (Webhooks tab)
-  #   COOLIFY_TOKEN        a Coolify API token with the "deploy" and "read" permissions
+  # Production is Coolify (coolify.homecloud.one). Its app builds
+  # deploy/Dockerfile.coolify, which only pulls the GHCR image. This job pins
+  # the app's build-time IMAGE_TAG to this commit's image and deploys, only
+  # after every job above passed on main. Needs the COOLIFY_API_TOKEN secret.
   deploy:
-    needs: image
+    name: Deploy to Coolify
+    needs: [build, image]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    concurrency:
-      group: deploy-production
-      cancel-in-progress: false
-    env:
-      COOLIFY_WEBHOOK_URL: ${{ secrets.COOLIFY_WEBHOOK_URL }}
-      COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+    timeout-minutes: 5
     steps:
-      - name: Trigger Coolify deploy
-        id: trigger
-        run: |
-          if [ -z "$COOLIFY_WEBHOOK_URL" ] || [ -z "$COOLIFY_TOKEN" ]; then
-            echo "::warning::Skipping deploy: add the COOLIFY_WEBHOOK_URL and COOLIFY_TOKEN repository secrets."
-            exit 0
-          fi
-          response=$(curl -fsS --max-time 60 -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_WEBHOOK_URL")
-          echo "$response"
-          uuid=$(echo "$response" | jq -r '.deployments[0].deployment_uuid // empty')
-          if [ -z "$uuid" ]; then
-            echo "::error::Coolify did not return a deployment id."
-            exit 1
-          fi
-          echo "uuid=$uuid" >> "$GITHUB_OUTPUT"
-
-      - name: Wait for the deploy to finish
-        if: steps.trigger.outputs.uuid != ''
+      - name: Pin the image and deploy
         env:
-          DEPLOYMENT_UUID: ${{ steps.trigger.outputs.uuid }}
+          COOLIFY_URL: https://coolify.homecloud.one
+          APP_UUID: d157l0hwof4nkgzkhyaabbef
+          TAG: ${{ needs.image.outputs.tag }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_API_TOKEN || secrets.COOLIFY_TOKEN }}
         run: |
-          base="${COOLIFY_WEBHOOK_URL%%/api/*}"
-          for i in $(seq 1 90); do
-            status=$(curl -fsS --max-time 30 -H "Authorization: Bearer $COOLIFY_TOKEN" \
-              "$base/api/v1/deployments/$DEPLOYMENT_UUID" | jq -r '.status // "unknown"') || status="unknown"
-            echo "Deploy status: $status"
-            case "$status" in
-              finished) exit 0 ;;
-              failed|cancelled*) echo "::error::Coolify deploy $status"; exit 1 ;;
-            esac
-            sleep 10
-          done
-          echo "::error::Timed out after 15 minutes waiting for Coolify."
-          exit 1
+          if [ -z "$COOLIFY_TOKEN" ]; then echo "::warning::COOLIFY_API_TOKEN secret is not set; image pushed, deploy skipped"; exit 0; fi
+          api() { curl --fail-with-body -sS -H "Authorization: Bearer $COOLIFY_TOKEN" -H "Content-Type: application/json" "$@"; }
+          api -X PATCH -d "{\"key\":\"IMAGE_TAG\",\"value\":\"$TAG\",\"is_buildtime\":true,\"is_runtime\":false}" "$COOLIFY_URL/api/v1/applications/$APP_UUID/envs"
+          api -X POST "$COOLIFY_URL/api/v1/deploy?uuid=$APP_UUID&force=false"
