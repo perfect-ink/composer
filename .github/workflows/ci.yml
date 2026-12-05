@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   build:
@@ -18,3 +19,53 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  # Deploys main to Coolify once the build and tests pass.
+  # Needs two repository secrets (Settings > Secrets and variables > Actions):
+  #   COOLIFY_WEBHOOK_URL  the app's Deploy Webhook URL from Coolify (Webhooks tab)
+  #   COOLIFY_TOKEN        a Coolify API token with the "deploy" and "read" permissions
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      COOLIFY_WEBHOOK_URL: ${{ secrets.COOLIFY_WEBHOOK_URL }}
+      COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+    steps:
+      - name: Trigger Coolify deploy
+        id: trigger
+        run: |
+          if [ -z "$COOLIFY_WEBHOOK_URL" ] || [ -z "$COOLIFY_TOKEN" ]; then
+            echo "::warning::Skipping deploy: add the COOLIFY_WEBHOOK_URL and COOLIFY_TOKEN repository secrets."
+            exit 0
+          fi
+          response=$(curl -fsS --max-time 60 -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_WEBHOOK_URL")
+          echo "$response"
+          uuid=$(echo "$response" | jq -r '.deployments[0].deployment_uuid // empty')
+          if [ -z "$uuid" ]; then
+            echo "::error::Coolify did not return a deployment id."
+            exit 1
+          fi
+          echo "uuid=$uuid" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for the deploy to finish
+        if: steps.trigger.outputs.uuid != ''
+        env:
+          DEPLOYMENT_UUID: ${{ steps.trigger.outputs.uuid }}
+        run: |
+          base="${COOLIFY_WEBHOOK_URL%%/api/*}"
+          for i in $(seq 1 90); do
+            status=$(curl -fsS --max-time 30 -H "Authorization: Bearer $COOLIFY_TOKEN" \
+              "$base/api/v1/deployments/$DEPLOYMENT_UUID" | jq -r '.status // "unknown"') || status="unknown"
+            echo "Deploy status: $status"
+            case "$status" in
+              finished) exit 0 ;;
+              failed|cancelled*) echo "::error::Coolify deploy $status"; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "::error::Timed out after 15 minutes waiting for Coolify."
+          exit 1
