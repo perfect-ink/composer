@@ -20,12 +20,44 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # Deploys main to Coolify once the build and tests pass.
+  # Builds the production Docker image and pushes it to GitHub Container Registry.
+  image:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest
+            type=sha,format=long
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # Tells Coolify to pull the new :latest image and redeploy.
   # Needs two repository secrets (Settings > Secrets and variables > Actions):
   #   COOLIFY_WEBHOOK_URL  the app's Deploy Webhook URL from Coolify (Webhooks tab)
   #   COOLIFY_TOKEN        a Coolify API token with the "deploy" and "read" permissions
   deploy:
-    needs: build
+    needs: image
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     concurrency:
