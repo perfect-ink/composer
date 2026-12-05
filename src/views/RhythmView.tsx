@@ -3,50 +3,84 @@ import { audio } from "../audio/engine";
 import { applyPreset, captureRhythmBase, setMeter, setRhythmPattern, setSyncopation, useAppState } from "../state/store";
 import { COMMON_TIME_SIGNATURES, onsets, quarterBeatsPerBar, rhythmPresets, stepsPerQuarter, SUBDIVISIONS, tsFromId, tsId } from "../theory/rhythm";
 import { StepGrid } from "./components/StepGrid";
-import { Button, Card, Icon, PageHeader, Select, Slider } from "./components/ui";
+import { Button, Card, Checkbox, Icon, PageHeader, Select, Slider } from "./components/ui";
 
 export function RhythmView() {
   const s = useAppState();
   const p = s.rhythmPattern;
   const [playingStep, setPlayingStep] = useState<number | null>(null);
-  const raf = useRef<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [loop, setLoop] = useState(true);
+  const stopRef = useRef<(() => void) | null>(null);
+  // The scheduler reads these each bar, so edits and the loop toggle apply from the next bar.
+  const live = useRef({ p, tempo: s.playbackTempo, loop });
+  live.current = { p, tempo: s.playbackTempo, loop };
 
   const stopPreview = () => {
-    if (raf.current != null) cancelAnimationFrame(raf.current);
-    raf.current = null;
+    stopRef.current?.();
+    stopRef.current = null;
     setPlayingStep(null);
+    setPlaying(false);
     audio.stopAll();
   };
 
   useEffect(() => stopPreview, []);
 
+  // Lookahead scheduler: each bar is scheduled on the audio clock just before it starts.
   const preview = () => {
     stopPreview();
+    const ctx = audio.context;
     const notes = [60, 64, 67];
-    const secPerQ = 60 / s.playbackTempo;
-    for (const o of onsets(p)) audio.playChord(notes, o.accent ? 100 : 74, 0.25, o.time * secPerQ);
-    const total = quarterBeatsPerBar(p.timeSignature) * secPerQ;
-    const stepSec = secPerQ / stepsPerQuarter(p.subdivision);
-    const t0 = performance.now();
-    const tick = () => {
-      const t = (performance.now() - t0) / 1000;
-      if (t >= total) {
-        raf.current = null;
+    let barStart = ctx.currentTime + 0.05;
+    let bars: { start: number; stepSec: number }[] = [];
+    let ended = false;
+
+    const scheduleBar = () => {
+      const { p: pat, tempo } = live.current;
+      const secPerQ = 60 / tempo;
+      for (const o of onsets(pat)) audio.playChord(notes, o.accent ? 100 : 74, 0.25, barStart + o.time * secPerQ - ctx.currentTime);
+      bars = [...bars.slice(-1), { start: barStart, stepSec: secPerQ / stepsPerQuarter(pat.subdivision) }];
+      barStart += quarterBeatsPerBar(pat.timeSignature) * secPerQ;
+    };
+    scheduleBar();
+
+    const timer = window.setInterval(() => {
+      if (ended || barStart - ctx.currentTime > 0.15) return;
+      if (live.current.loop) scheduleBar();
+      else ended = true;
+    }, 25);
+
+    let raf = 0;
+    const draw = () => {
+      const now = ctx.currentTime;
+      if (ended && now >= barStart) {
+        stopRef.current?.();
+        stopRef.current = null;
         setPlayingStep(null);
+        setPlaying(false);
         return;
       }
-      setPlayingStep(Math.floor(t / stepSec));
-      raf.current = requestAnimationFrame(tick);
+      // The next bar is queued slightly early; show the bar that is sounding.
+      const bar = [...bars].reverse().find((b) => b.start <= now);
+      setPlayingStep(bar ? Math.floor((now - bar.start) / bar.stepSec) : null);
+      raf = requestAnimationFrame(draw);
     };
-    raf.current = requestAnimationFrame(tick);
+    raf = requestAnimationFrame(draw);
+    setPlaying(true);
+
+    stopRef.current = () => {
+      clearInterval(timer);
+      cancelAnimationFrame(raf);
+    };
   };
 
   return (
     <div className="page">
       <PageHeader title="Rhythm & Syncopation" subtitle="Build a one-bar rhythmic figure. It shapes both playback and the exported MIDI.">
-        <Button variant="primary" onClick={playingStep != null ? stopPreview : preview}>
-          {playingStep != null ? Icon.stop : Icon.play} <span className="btn-fixed">{playingStep != null ? "Stop" : "Preview"}</span>
+        <Button variant="primary" onClick={playing ? stopPreview : preview}>
+          {playing ? Icon.stop : Icon.play} <span className="btn-fixed">{playing ? "Stop" : "Preview"}</span>
         </Button>
+        <Checkbox label="Loop" checked={loop} onChange={setLoop} />
       </PageHeader>
 
       <Card>
