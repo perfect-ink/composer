@@ -10,6 +10,7 @@ import { ChordDictionaryView } from "./views/ChordDictionaryView";
 import { CircleOfFifthsView } from "./views/CircleOfFifthsView";
 import { EarTrainingView } from "./views/EarTrainingView";
 import { MetronomeView } from "./views/MetronomeView";
+import { MixingView } from "./views/MixingView";
 import { PianoView } from "./views/PianoView";
 import { PolyrhythmView } from "./views/PolyrhythmView";
 import { ProgressionView } from "./views/ProgressionView";
@@ -27,6 +28,7 @@ const VIEWS: Record<string, () => React.JSX.Element> = {
   "ear-training": EarTrainingView,
   metronome: MetronomeView,
   polyrhythm: PolyrhythmView,
+  mixing: MixingView,
   reference: ReferenceView,
 };
 

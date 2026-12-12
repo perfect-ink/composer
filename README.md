@@ -46,6 +46,7 @@ The repo builds a small nginx image (see [`Dockerfile`](Dockerfile) and
 | **Ear Training** | Interval, chord-quality, cadence and scale-degree drills with a running score. |
 | **Metronome** | 40–240 BPM, tap tempo, accented downbeat, subdivisions, beat lights. Space starts/stops. |
 | **Polyrhythm** | Concentric rings (1–5 voices), each with 2–12 steps, swept by a rotating hand. Per-ring pitch, accent and mute, presets and implied BPMs. |
+| **Mix & Master** | Drum EQ guide: a frequency map of the whole kit (kick, snare, toms, hi-hat, cymbals, overheads, room) on a log 20 Hz–20 kHz axis, colored by body, character, problem zones and filter regions, with per-drum notes and tips. Plus mixing notes (gain staging, EQ, compression, drum bus, low end, panning, reverb) and mastering notes (streaming loudness targets, EQ, compression, limiting, stereo). Content lives in `src/views/mixingContent.ts`. |
 | **Reference** | Filterable theory cards and a glossary. |
 
 The working key/scale picker in the sidebar is shared across every section and remembered

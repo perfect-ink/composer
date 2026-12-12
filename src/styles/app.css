@@ -1335,3 +1335,177 @@ a {
 .glossary dt {
   font-weight: 650;
 }
+
+/* ---------- Mix & Master ---------- */
+
+.kind-weight {
+  --band: var(--blue);
+}
+.kind-tone {
+  --band: var(--green);
+}
+.kind-problem {
+  --band: var(--red);
+}
+.kind-filter {
+  --band: var(--muted);
+}
+.freq-sw {
+  flex: none;
+  background: color-mix(in srgb, var(--band) 35%, transparent);
+  border: 1px solid var(--band);
+}
+.freq-sw.kind-filter,
+.freq-band.kind-filter {
+  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--band) 30%, transparent) 0 3px, transparent 3px 7px);
+}
+
+.freq-chart {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+.freq-track,
+.kit-track {
+  position: relative;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.freq-track {
+  height: calc(var(--lanes, 1) * 30px + 8px);
+}
+.freq-grid span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border);
+}
+.freq-band {
+  position: absolute;
+  top: calc(4px + var(--lane, 0) * 30px);
+  height: 26px;
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px solid var(--band);
+  background: color-mix(in srgb, var(--band) 22%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  user-select: none;
+}
+.freq-band span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.freq-axis {
+  position: relative;
+  height: 16px;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.freq-axis span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.freq-axis span:first-child {
+  transform: none;
+}
+.freq-axis span:last-child {
+  transform: translateX(-100%);
+}
+
+.kit-map {
+  display: grid;
+  gap: 4px;
+}
+.kit-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg);
+  text-align: left;
+  font: inherit;
+  transition: background-color var(--speed);
+}
+button.kit-row:hover {
+  background: var(--hover);
+}
+button.kit-row.is-active {
+  background: var(--accent-soft);
+}
+.kit-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+.kit-track {
+  height: 26px;
+}
+.kit-track .freq-band {
+  top: 3px;
+  height: 18px;
+  padding: 0;
+}
+.kit-axis {
+  padding-top: 0;
+}
+
+.band-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px 24px;
+  font-size: 14px;
+}
+.band-list dt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.band-list dd {
+  margin-top: 2px;
+}
+.tip-list {
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+  font-size: 14px;
+}
+.tip-list li::marker {
+  color: var(--accent);
+}
+.card h3 + .tip-list {
+  margin-top: 8px;
+}
+
+@media (max-width: 600px) {
+  .kit-row {
+    grid-template-columns: 70px minmax(0, 1fr);
+    gap: 6px;
+    padding: 4px;
+  }
+  .kit-name {
+    font-size: 13px;
+  }
+  .freq-axis span.minor,
+  .freq-band span {
+    display: none;
+  }
+}
+@media (max-width: 400px) {
+  .band-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -15,6 +15,7 @@ export const FEATURES: Feature[] = [
   { path: "ear-training", name: "Ear Training", blurb: "Interval, chord and cadence drills", group: "Practice" },
   { path: "metronome", name: "Metronome", blurb: "Tempo, tap tempo and subdivisions", group: "Practice" },
   { path: "polyrhythm", name: "Polyrhythm", blurb: "A rotating geometric polyrhythm wheel", group: "Practice" },
+  { path: "mixing", name: "Mix & Master", blurb: "Drum EQ maps, mixing and mastering notes", group: "Learn" },
   { path: "reference", name: "Reference", blurb: "Theory cards and glossary", group: "Learn" },
 ];
 
